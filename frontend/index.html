@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comparador de Componentes PC</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      color: #f8fafc;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    label { font-size: 0.85rem; color: #94a3b8; display: block; margin-bottom: 0.4rem; }
+
+    select, input[type="url"], input[type="text"] {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    select:focus, input:focus { outline: 2px solid #6366f1; border-color: transparent; }
+
+    .row { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 180px; }
+
+    .toggle-group {
+      display: flex;
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .toggle-group button {
+      flex: 1;
+      padding: 0.45rem 0.75rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      transition: background 0.2s, color 0.2s;
+      background: transparent;
+      color: #94a3b8;
+    }
+
+    .toggle-group button.active {
+      background: #6366f1;
+      color: #fff;
+    }
+
+    button.btn {
+      padding: 0.55rem 1.1rem;
+      border: none;
+      border-radius: 8px;
+      background: #6366f1;
+      color: #fff;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    button.btn:hover { background: #4f46e5; }
+    button.btn:disabled { background: #334155; cursor: not-allowed; }
+
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+
+    .section { display: none; }
+    .section.visible { display: block; }
+
+    .msg {
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      margin-top: 0.6rem;
+    }
+    .msg.error { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
+    .msg.info  { background: #1e3a5f; color: #93c5fd; border: 1px solid #1d4ed8; }
+
+    /* Table */
+    .table-wrapper {
+      max-width: 100%;
+      overflow-x: auto;
+      margin-top: 0.5rem;
+    }
+
+    table {
+      border-collapse: collapse;
+      min-width: 500px;
+    }
+
+    th, td {
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      font-size: 0.875rem;
+      border-bottom: 1px solid #1e293b;
+      white-space: nowrap;
+    }
+
+    thead th {
+      background: #1e293b;
+      color: #94a3b8;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    thead th:first-child { min-width: 160px; position: sticky; left: 0; z-index: 1; background: #1e293b; }
+
+    tbody tr:hover { background: #1e293b44; }
+
+    tbody td:first-child {
+      color: #94a3b8;
+      font-weight: 500;
+      position: sticky;
+      left: 0;
+      background: #0f172a;
+    }
+
+    .price-best { color: #4ade80; font-weight: 700; }
+
+    .offer-header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .offer-header .store { font-weight: 700; color: #e2e8f0; }
+    .offer-header .product-name { font-size: 0.75rem; color: #94a3b8; white-space: normal; max-width: 180px; }
+    .offer-header img { width: 60px; height: 60px; object-fit: contain; border-radius: 6px; background: #fff; padding: 2px; }
+
+    .remove-btn {
+      margin-top: 4px;
+      padding: 0.2rem 0.5rem;
+      font-size: 0.75rem;
+      border: none;
+      border-radius: 4px;
+      background: #7f1d1d;
+      color: #fca5a5;
+      cursor: pointer;
+    }
+    .remove-btn:hover { background: #dc2626; color: #fff; }
+
+    #empty-msg { text-align: center; color: #64748b; padding: 2rem 0; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid #6366f155;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <h1>🖥️ Comparador de Componentes PC</h1>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:1rem">
+      <div>
+        <label>Tipo de componente</label>
+        <select id="component-type">
+          <option value="GPU">GPU (Placa de Vídeo)</option>
+          <option value="CPU">CPU (Processador)</option>
+          <option value="Motherboard">Placa-mãe</option>
+          <option value="RAM">Memória RAM</option>
+          <option value="SSD">SSD / HD</option>
+          <option value="PSU">Fonte de Alimentação</option>
+          <option value="Case">Gabinete</option>
+          <option value="Cooler">Cooler / Refrigeração</option>
+        </select>
+      </div>
+      <div>
+        <label>Modo de entrada</label>
+        <div class="toggle-group">
+          <button id="btn-ai" class="active" onclick="setMode('ai')">🤖 Processar com IA</button>
+          <button id="btn-csv" onclick="setMode('csv')">📄 Importar CSV</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI mode -->
+    <div id="section-ai" class="section visible">
+      <label>URL da oferta</label>
+      <div class="row">
+        <input type="url" id="url-input" placeholder="https://www.kabum.com.br/produto/..." />
+        <button class="btn" id="add-btn" onclick="addUrl()">Adicionar oferta</button>
+      </div>
+    </div>
+
+    <!-- CSV mode -->
+    <div id="section-csv" class="section">
+      <label>Arquivo CSV com ofertas processadas</label>
+      <div class="row">
+        <input type="text" id="csv-file-name" placeholder="Nenhum arquivo selecionado" readonly onclick="document.getElementById('csv-input').click()" style="cursor:pointer" />
+        <input type="file" id="csv-input" accept=".csv" style="display:none" onchange="onCsvSelected(event)" />
+        <button class="btn" onclick="document.getElementById('csv-input').click()">Selecionar CSV</button>
+        <button class="btn" id="import-btn" onclick="importCsv()" disabled>Importar</button>
+      </div>
+    </div>
+
+    <div id="msg-box"></div>
+  </div>
+
+  <!-- Comparison table -->
+  <div class="card">
+    <div class="table-wrapper">
+      <div id="empty-msg">Nenhuma oferta adicionada ainda. Use o formulário acima para começar.</div>
+      <table id="comparison-table" style="display:none">
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API = "http://localhost:3001";
+    let mode = "ai";
+    let offers = [];
+    let selectedFile = null;
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById("btn-ai").classList.toggle("active", m === "ai");
+      document.getElementById("btn-csv").classList.toggle("active", m === "csv");
+      document.getElementById("section-ai").classList.toggle("visible", m === "ai");
+      document.getElementById("section-csv").classList.toggle("visible", m === "csv");
+      clearMsg();
+    }
+
+    function showMsg(text, type) {
+      const box = document.getElementById("msg-box");
+      box.innerHTML = `<div class="msg ${type}">${text}</div>`;
+    }
+    function clearMsg() { document.getElementById("msg-box").innerHTML = ""; }
+
+    async function addUrl() {
+      const url = document.getElementById("url-input").value.trim();
+      const componentType = document.getElementById("component-type").value;
+      if (!url) { showMsg("Insira uma URL válida.", "error"); return; }
+
+      const btn = document.getElementById("add-btn");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Processando…';
+      clearMsg();
+
+      try {
+        const res = await fetch(`${API}/api/scrape`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, componentType }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro ao processar URL");
+        addOffer(data);
+        document.getElementById("url-input").value = "";
+        showMsg("Oferta adicionada com sucesso!", "info");
+      } catch (e) {
+        showMsg(`Erro: ${e.message}`, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Adicionar oferta";
+      }
+    }
+
+    function onCsvSelected(e) {
+      selectedFile = e.target.files[0];
+      if (selectedFile) {
+        document.getElementById("csv-file-name").value = selectedFile.name;
+        document.getElementById("import-btn").disabled = false;
+      }
+    }
+
+    async function importCsv() {
+      if (!selectedFile) return;
+      const btn = document.getElementById("import-btn");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Importando…';
+      clearMsg();
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        const res = await fetch(`${API}/api/csv`, { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro ao importar CSV");
+        const list = Array.isArray(data) ? data : [data];
+        list.forEach(addOffer);
+        showMsg(`${list.length} oferta(s) importada(s) com sucesso!`, "info");
+        selectedFile = null;
+        document.getElementById("csv-file-name").value = "";
+        document.getElementById("csv-input").value = "";
+      } catch (e) {
+        showMsg(`Erro: ${e.message}`, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Importar";
+      }
+    }
+
+    function addOffer(offer) {
+      offers.push({ ...offer, _id: Date.now() + Math.random() });
+      renderTable();
+    }
+
+    function removeOffer(id) {
+      offers = offers.filter(o => o._id !== id);
+      renderTable();
+    }
+
+    function renderTable() {
+      const table = document.getElementById("comparison-table");
+      const emptyMsg = document.getElementById("empty-msg");
+      const head = document.getElementById("table-head");
+      const body = document.getElementById("table-body");
+
+      if (offers.length === 0) {
+        table.style.display = "none";
+        emptyMsg.style.display = "block";
+        return;
+      }
+      table.style.display = "table";
+      emptyMsg.style.display = "none";
+
+      // Collect all attribute keys
+      const coreFields = [
+        { key: "store", label: "Loja" },
+        { key: "name", label: "Produto" },
+        { key: "brand", label: "Marca" },
+        { key: "model", label: "Modelo" },
+        { key: "sku", label: "SKU / EAN" },
+        { key: "price", label: "Preço" },
+        { key: "original_price", label: "Preço anterior" },
+        { key: "installments", label: "Parcelamento" },
+        { key: "availability", label: "Disponibilidade" },
+        { key: "warranty", label: "Garantia" },
+        { key: "shipping", label: "Frete" },
+        { key: "delivery_time", label: "Prazo entrega" },
+      ];
+
+      // Collect all spec keys across all offers
+      const specKeys = new Set();
+      offers.forEach(o => { if (o.specs) Object.keys(o.specs).forEach(k => specKeys.add(k)); });
+      const extraKeys = new Set();
+      offers.forEach(o => { if (o.extra) Object.keys(o.extra).forEach(k => extraKeys.add(k)); });
+
+      // Find best price
+      const prices = offers.map(o => parseFloat(o.price)).filter(p => !isNaN(p) && p > 0);
+      const bestPrice = prices.length ? Math.min(...prices) : null;
+
+      // Header row
+      const imgRow = `<tr><th>—</th>${offers.map(o => `
+        <th>
+          <div class="offer-header">
+            ${o.image ? `<img src="${o.image}" onerror="this.style.display='none'" alt="img" />` : ""}
+            <span class="store">${esc(o.store || "—")}</span>
+            <span class="product-name">${esc(o.name || "")}</span>
+            ${o.url ? `<a href="${esc(o.url)}" target="_blank" style="font-size:0.7rem;color:#6366f1">Ver oferta ↗</a>` : ""}
+            <button class="remove-btn" onclick="removeOffer(${o._id})">✕ Remover</button>
+          </div>
+        </th>`).join("")}</tr>`;
+
+      head.innerHTML = imgRow;
+
+      // Data rows
+      let rows = "";
+      coreFields.forEach(({ key, label }) => {
+        const vals = offers.map(o => {
+          let v = o[key];
+          if (v === null || v === undefined || v === "") return "—";
+          if (key === "price" || key === "original_price") {
+            const num = parseFloat(v);
+            if (isNaN(num)) return esc(String(v));
+            const fmt = `R$ ${num.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+            if (key === "price" && bestPrice !== null && num === bestPrice) {
+              return `<span class="price-best">${fmt} 🏆</span>`;
+            }
+            return esc(fmt);
+          }
+          return esc(String(v));
+        });
+        if (vals.every(v => v === "—")) return; // skip empty rows
+        rows += `<tr><td>${esc(label)}</td>${vals.map(v => `<td>${v}</td>`).join("")}</tr>`;
+      });
+
+      if (specKeys.size) {
+        rows += `<tr><td colspan="${offers.length + 1}" style="background:#1e293b;color:#6366f1;font-weight:700;padding:0.4rem 0.75rem;font-size:0.8rem">ESPECIFICAÇÕES TÉCNICAS</td></tr>`;
+        specKeys.forEach(k => {
+          const vals = offers.map(o => {
+            const v = o.specs && o.specs[k] !== undefined ? o.specs[k] : "—";
+            return v === null || v === "" ? "—" : esc(String(v));
+          });
+          if (vals.every(v => v === "—")) return;
+          rows += `<tr><td>${esc(k)}</td>${vals.map(v => `<td>${v}</td>`).join("")}</tr>`;
+        });
+      }
+
+      if (extraKeys.size) {
+        rows += `<tr><td colspan="${offers.length + 1}" style="background:#1e293b;color:#6366f1;font-weight:700;padding:0.4rem 0.75rem;font-size:0.8rem">INFORMAÇÕES ADICIONAIS</td></tr>`;
+        extraKeys.forEach(k => {
+          const vals = offers.map(o => {
+            const v = o.extra && o.extra[k] !== undefined ? o.extra[k] : "—";
+            return v === null || v === "" ? "—" : esc(String(v));
+          });
+          if (vals.every(v => v === "—")) return;
+          rows += `<tr><td>${esc(k)}</td>${vals.map(v => `<td>${v}</td>`).join("")}</tr>`;
+        });
+      }
+
+      body.innerHTML = rows;
+    }
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
