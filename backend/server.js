@@ -15,9 +15,34 @@ app.use(express.static("../frontend"));
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
+// Validate that a URL is safe to fetch (public http/https only, no private IPs)
+function validateUrl(rawUrl) {
+  let parsed;
+  try { parsed = new URL(rawUrl); } catch { throw new Error("URL inválida."); }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("Apenas URLs http/https são permitidas.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  // Block private/loopback ranges to prevent SSRF
+  if (
+    host === "localhost" ||
+    host.startsWith("127.") ||
+    host.startsWith("10.") ||
+    host.startsWith("192.168.") ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    host === "0.0.0.0" ||
+    host.endsWith(".internal") ||
+    host.endsWith(".local")
+  ) {
+    throw new Error("URL aponta para um endereço privado não permitido.");
+  }
+  return parsed.toString();
+}
+
 // Scrape a URL and return page text
 async function scrapeUrl(url) {
-  const { data } = await axios.get(url, {
+  const safeUrl = validateUrl(url);
+  const { data } = await axios.get(safeUrl, {
     headers: {
       "User-Agent":
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -149,10 +174,12 @@ function parseCsv(text) {
 }
 
 function splitCsvLine(line) {
+  const MAX_LINE = 100_000; // cap to avoid unbounded iteration over user input
+  const safeLen = Math.min(line.length, MAX_LINE);
   const result = [];
   let current = "";
   let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
+  for (let i = 0; i < safeLen; i++) {
     const ch = line[i];
     if (ch === '"') {
       if (inQuotes && line[i + 1] === '"') {
